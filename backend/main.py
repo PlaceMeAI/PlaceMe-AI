@@ -1,5 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from dotenv import load_dotenv
+import os
+from urllib.parse import quote_plus
+
+load_dotenv()
 
 app = FastAPI(title="PlaceMe AI API")
 
@@ -10,10 +16,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+
+mongo_uri = os.getenv("MONGODB_URI")
+client = AsyncIOMotorClient(mongo_uri)
+
+
 @app.get("/")
 def root():
     return {"message": "PlaceMe AI Backend Running"}
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+async def health():
+    try:
+        await client.admin.command("ping")
+        return {"status": "ok", "mongodb": "connected"}
+    except Exception as e:
+        return {"status": "error", "mongodb": str(e)}
+    
